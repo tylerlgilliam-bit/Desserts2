@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Precision"/>
+<title>Precision — Dessert Weight Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#f0f0f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.shell{background:#f0f0f0;max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;border-left:0.5px solid #ddd;border-right:0.5px solid #ddd}
+.top-bar{background:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e8e8e8;position:sticky;top:0;z-index:50}
+.top-right{display:flex;align-items:center;gap:10px}
+.status-dot{width:9px;height:9px;border-radius:50%;background:#ccc;transition:background 0.3s;flex-shrink:0}
+.status-dot.connected{background:#2ecc71}.status-dot.connecting{background:#f39c12}
+.store-label{font-size:13px;color:#555;font-weight:500}
+.icon-btn{width:32px;height:32px;border-radius:50%;background:#1B4D8E;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn svg{width:16px;height:16px;fill:#fff}
+.settings-btn{width:32px;height:32px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid #ddd}
+.settings-btn svg{width:16px;height:16px;fill:#888}
+.tabs{display:flex;background:#fff;border-bottom:1px solid #e8e8e8;position:sticky;top:57px;z-index:49}
+.tab-item{flex:1;padding:11px 4px;text-align:center;font-size:13px;font-weight:500;color:#aaa;cursor:pointer;border-bottom:2.5px solid transparent}
+.tab-item.active{color:#E8343A;border-bottom-color:#E8343A}
+.content{background:#f0f0f0;padding:16px;flex:1}
+.field-label{font-size:10px;font-weight:700;color:#999;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px}
+.user-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.user-chip{padding:7px 16px;border-radius:20px;font-size:13px;font-weight:500;border:1.5px solid #e0e0e0;background:#fff;color:#888;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.user-chip.sel{background:#E8343A;border-color:#E8343A;color:#fff}
+.new-user-row{display:flex;gap:6px;margin-bottom:14px}
+.light-input{background:#fff;border:1.5px solid #e0e0e0;border-radius:8px;padding:10px 12px;font-size:15px;color:#333;outline:none;width:100%;-webkit-appearance:none}
+.light-input:focus{border-color:#E8343A}
+.add-btn{background:#f5f5f5;border:1.5px solid #e0e0e0;border-radius:8px;padding:10px 16px;color:#666;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.cat-label{font-size:10px;font-weight:700;color:#aaa;letter-spacing:0.08em;text-transform:uppercase;margin:12px 0 6px;padding-left:2px}
+.cat-label:first-of-type{margin-top:0}
+.product-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.product-tile{background:#fff;border-radius:10px;padding:11px 12px;cursor:pointer;border:1.5px solid #e8e8e8;text-align:left;-webkit-tap-highlight-color:transparent}
+.product-tile.sel{border-color:#E8343A;background:#fff5f5}
+.tile-flavor{font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:2px}
+.tile-name{font-size:10px;color:#bbb;margin-bottom:3px}
+.tile-target{font-size:11px;color:#555;font-weight:500}
+.tile-range{font-size:10px;color:#bbb}
+.scale-card{background:#fff;border:1.5px solid #e8e8e8;border-radius:12px;padding:16px;margin-bottom:10px;position:relative;overflow:hidden}
+.scale-card.ok-state{border-color:#c8e6c9}
+.scale-card.unstable-state{border-color:#ffe082}
+.scale-card.logged-state{border-color:#ffcdd2}
+.scale-card.waiting-state{border-color:#e0e0e0}
+.scale-lbl{font-size:10px;font-weight:700;color:#bbb;letter-spacing:0.07em;text-transform:uppercase;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.scale-big{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;color:#ccc;letter-spacing:-1px;line-height:1}
+.scale-big.live{color:#2e7d32}.scale-big.unstable{color:#f57f17}
+.scale-big.logged{color:#E8343A}.scale-big.waiting{color:#bbb}
+.scale-unit{font-size:20px;color:#bbb;font-weight:400;margin-left:4px}
+.stab-wrap{height:5px;background:#f0f0f0;border-radius:3px;overflow:hidden;margin-top:10px}
+.stab-bar{height:100%;border-radius:3px;background:#2e7d32;width:0%;transition:none}
+.stab-bar.filling{transition:width 1.7s linear}
+.conf-flash{position:absolute;inset:0;background:#4caf50;opacity:0;pointer-events:none;transition:opacity 0.15s}
+.scale-status{font-size:12px;color:#bbb;margin-top:6px}
+.bt-btn{background:#E8F4FD;border:1.5px solid #B3D7F0;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;color:#1B4D8E;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bt-btn.connected{background:#E8F5E9;border-color:#A5D6A7;color:#2E7D32;cursor:default}
+.diff-line{text-align:center;font-size:13px;height:18px;margin-bottom:8px;font-weight:500}
+.diff-ok{color:#2e7d32}.diff-warn{color:#f57f17}.diff-bad{color:#E8343A}
+.preview-card{background:#f8f8f8;border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border:1px solid #ececec}
+.preview-label{font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px;font-weight:600}
+.preview-val{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:#333}
+.lb-tab-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.lb-tab{padding:6px 14px;border-radius:14px;font-size:12px;font-weight:600;border:1.5px solid #e0e0e0;background:#fff;color:#aaa;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lb-tab.active{background:#E8343A;border-color:#E8343A;color:#fff}
+.lb-card{background:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:8px;border:0.5px solid #e8e8e8}
+.lb-rank{font-size:12px;font-weight:700;min-width:30px;color:#bbb}
+.lb-rank.gold{color:#F9A825}.lb-rank.silver{color:#90A4AE}.lb-rank.bronze{color:#BF6A2E}
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.lb-info{flex:1;min-width:0}
+.lb-name{font-size:14px;font-weight:600;color:#333}
+.lb-bar-wrap{height:4px;background:#f0f0f0;border-radius:2px;overflow:hidden;margin-top:4px}
+.lb-bar-fill{height:100%;background:#E8343A;border-radius:2px}
+.lb-score-val{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.lb-count{font-size:11px;color:#bbb;text-align:right;margin-top:2px}
+.lb-empty{font-size:13px;color:#ccc;text-align:center;padding:3rem 0}
+.date-input{background:#fff;border:1.5px solid #e0e0e0;border-radius:8px;padding:8px 12px;font-size:13px;color:#555;outline:none;width:100%;margin-bottom:10px;-webkit-appearance:none}
+.date-input:focus{border-color:#E8343A}
+.toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#333;color:#fff;font-size:13px;font-weight:600;padding:10px 22px;border-radius:22px;white-space:nowrap;opacity:0;transition:opacity 0.2s;pointer-events:none;z-index:200}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="shell">
+ <div class="top-bar">
+  <svg width="40" height="40" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+   <circle cx="30" cy="30" r="28" fill="#E8343A"/>
+   <path d="M30 10C18.95 10 10 18.95 10 30C10 41.05 18.95 50 30 50C41.05 50 50 41.05 50 30C50 18.95 41.05 10 30 10ZM30 15C38.28 15 45 21.72 45 30C45 36.9 40.5 42.75 34.2 44.7L34.2 35.1C36.45 33.75 38 31.05 38 28C38 23.58 34.42 20 30 20C25.58 20 22 23.58 22 28C22 31.05 23.55 33.75 25.8 35.1L25.8 44.7C19.5 42.75 15 36.9 15 30C15 21.72 21.72 15 30 15Z" fill="white"/>
+   <path d="M25.8 35.1L25.8 44.7C27.12 45.21 28.53 45.5 30 45.5C31.47 45.5 32.88 45.21 34.2 44.7L34.2 35.1C32.97 35.97 31.54 36.5 30 36.5C28.46 36.5 27.03 35.97 25.8 35.1Z" fill="white"/>
+  </svg>
+  <div class="top-right">
+   <div class="status-dot" id="btDot"></div>
+   <span class="store-label" id="clockDisplay">--:--</span>
+   <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+   <div class="settings-btn"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></div>
+  </div>
+ </div>
+
+ <div class="tabs">
+  <div class="tab-item active" onclick="switchTab('log')">Log weight</div>
+  <div class="tab-item" onclick="switchTab('leaderboard')">Leaderboard</div>
+ </div>
+
+ <div id="tab-log" class="content">
+  <div class="field-label">Team member</div>
+  <div id="user-chips" class="user-chips"></div>
+  <div class="new-user-row">
+   <input id="newUserIn" class="light-input" type="text" placeholder="Add name…"/>
+   <button class="add-btn" onclick="addUser()">Add</button>
+  </div>
+  <div class="field-label">Product</div>
+  <div id="product-section"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px">
+   <div class="field-label" style="margin:0">Live scale</div>
+   <button class="bt-btn" id="btBtn" onclick="connectBluetooth()">Connect scale</button>
+  </div>
+  <div class="scale-card" id="scaleCard">
+   <div class="conf-flash" id="confFlash"></div>
+   <div style="display:flex;align-items:center;margin-bottom:4px">
+    <div class="scale-lbl">
+     <span id="scaleDot" style="width:7px;height:7px;border-radius:50%;background:#ddd;display:inline-block;flex-shrink:0"></span>
+     <span id="scaleLblTxt">Scale not connected</span>
+    </div>
+   </div>
+   <div style="display:flex;align-items:baseline;gap:4px">
+    <div class="scale-big" id="scaleBig">--.-</div>
+    <span class="scale-unit">oz</span>
+   </div>
+   <div class="stab-wrap" id="stabWrap" style="opacity:0"><div class="stab-bar" id="stabBar"></div></div>
+   <div class="scale-status" id="scaleStatus">Connect scale above</div>
+  </div>
+  <div class="diff-line" id="diffLine"></div>
+  <div class="preview-card" id="previewRow" style="display:none">
+   <div><div class="preview-label">Score</div><div class="preview-val" id="scoreVal">—</div></div>
+   <div style="text-align:center"><div class="preview-label">Target</div><div class="preview-val" id="targetVal">—</div></div>
+   <div style="text-align:right"><div class="preview-label">Deviation</div><div class="preview-val" style="font-size:16px" id="devVal">—</div></div>
+  </div>
+ </div>
+
+ <div id="tab-leaderboard" class="content" style="display:none">
+  <div class="lb-tab-row">
+   <div class="lb-tab active" onclick="setLbPeriod('today',this)">Today</div>
+   <div class="lb-tab" onclick="setLbPeriod('wtd',this)">This week</div>
+   <div class="lb-tab" onclick="setLbPeriod('mtd',this)">This month</div>
+   <div class="lb-tab" onclick="setLbPeriod('prevmonth',this)">Last month</div>
+   <div class="lb-tab" onclick="setLbPeriod('custom',this)">Custom</div>
+  </div>
+  <input type="date" id="customDateIn" class="date-input" style="display:none" oninput="renderLb()"/>
+  <div id="lb-list"></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CATEGORIES=[
+  {label:'Milkshakes',products:[
+    {id:'shake_van',name:'Milkshake',flavor:'Vanilla',        lo:13.0,hi:14.0,color:'#7B5EA7',tc:'#fff'},
+    {id:'shake_cho',name:'Milkshake',flavor:'Chocolate',      lo:12.1,hi:13.1,color:'#5D4037',tc:'#fff'},
+    {id:'shake_cac',name:'Milkshake',flavor:'Cookies & Cream',lo:12.4,hi:13.4,color:'#455A64',tc:'#fff'},
+    {id:'shake_str',name:'Milkshake',flavor:'Strawberry',     lo:10.6,hi:11.6,color:'#E8343A',tc:'#fff'},
+  ]},
+  {label:'Frosted beverages',products:[
+    {id:'frosted_lm',name:'Frosted Lemonade',flavor:'',lo:12.7,hi:14.3,color:'#F9A825',tc:'#fff',breakdown:'Lemonade 5.5 oz \u00b10.3 + Icedream 8 oz \u00b10.5'},
+    {id:'frosted_co',name:'Frosted Coffee',  flavor:'',lo:12.2,hi:14.2,color:'#6D4C41',tc:'#fff',breakdown:'Coffee base 5.2 oz \u00b10.5 + Icedream 8 oz \u00b10.5'},
+  ]},
+  {label:'Frosted soda & float',products:[
+    {id:'frosted_sd',name:'Frosted Soda',flavor:'',lo:12.5,hi:13.5,color:'#1B4D8E',tc:'#fff',breakdown:'Soda 5 oz \u00b10.5 + Icedream 8 oz \u00b10.5'},
+    {id:'float',     name:'Float',       flavor:'',lo:12.5,hi:13.5,color:'#00897B',tc:'#fff',breakdown:'Soda 5 oz \u00b10.5 + Icedream 8 oz \u00b10.5'},
+  ]},
+  {label:'Icedream',products:[
+    {id:'cone',name:'Icedream Cone',flavor:'',lo:4.0,hi:5.0,color:'#1B4D8E',tc:'#fff'},
+    {id:'cup', name:'Icedream Cup', flavor:'',lo:3.8,hi:4.8,color:'#00838F',tc:'#fff'},
+  ]},
+];
+
+const PRODUCTS=CATEGORIES.flatMap(c=>c.products);
+let entries=JSON.parse(localStorage.getItem('precision_entries')||'[]');
+let users=JSON.parse(localStorage.getItem('precision_users')||'[]');
+let selUser=null,selProduct=null,lbPeriod='today';
+let currentWeight=0,scaleConnected=false;
+let lastWt=null,stabTimer=null,confirming=false,waitingForRemoval=false;
+const STAB_MS=1700,STAB_THR=0.05,MIN_WT=0.3;
+
+function save(){localStorage.setItem('precision_entries',JSON.stringify(entries));localStorage.setItem('precision_users',JSON.stringify(users));}
+function tgt(p){return(p.lo+p.hi)/2;}
+function archScore(a,lo,hi){
+  const tol=(hi-lo)/2,t=(lo+hi)/2,d=Math.abs(a-t);
+  if(a>=lo&&a<=hi){const r=d/tol;if(r<=0.1)return 10;if(r<=0.3)return 9;if(r<=0.6)return 8;return 7;}
+  const ov=(d-tol)/tol;if(ov<=0.2)return 6;if(ov<=0.5)return 5;if(ov<=1.0)return 4;if(ov<=1.5)return 3;if(ov<=2.0)return 2;return 1;
+}
+function scColor(s){return s>=9?'#2e7d32':s>=7?'#f57f17':s>=5?'#e65100':'#c62828';}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800);}
+
+function setScaleState(st,wv){
+  const card=document.getElementById('scaleCard'),big=document.getElementById('scaleBig'),
+        lbl=document.getElementById('scaleLblTxt'),dot=document.getElementById('scaleDot'),
+        status=document.getElementById('scaleStatus'),sw=document.getElementById('stabWrap');
+  card.className='scale-card';big.className='scale-big';
+  if(st==='no-scale'){dot.style.background='#ddd';lbl.textContent='Scale not connected';big.textContent='--.-';status.textContent='Connect scale above';sw.style.opacity='0';}
+  else if(st==='idle'){dot.style.background='#4caf50';lbl.textContent='Scale ready';big.classList.add('live');big.textContent='0.0';status.textContent='Place item on scale';sw.style.opacity='0';card.classList.add('ok-state');}
+  else if(st==='unstable'){dot.style.background='#f57f17';lbl.textContent='Reading\u2026';big.classList.add('unstable');big.textContent=wv.toFixed(1);status.textContent='Stabilizing\u2026';sw.style.opacity='1';card.classList.add('unstable-state');}
+  else if(st==='stable'){dot.style.background='#4caf50';lbl.textContent='Stable';big.classList.add('live');big.textContent=wv.toFixed(1);status.textContent='Weight logs automatically';sw.style.opacity='1';card.classList.add('ok-state');}
+  else if(st==='confirming'){dot.style.background='#E8343A';lbl.textContent='Logged!';big.classList.add('logged');big.textContent=wv.toFixed(1);status.textContent='Weight logged';sw.style.opacity='0';card.classList.add('logged-state');}
+  else if(st==='waiting'){dot.style.background='#bbb';lbl.textContent='Waiting for removal';big.classList.add('waiting');big.textContent=wv!==undefined?wv.toFixed(1):'--.-';status.textContent='Remove item to log next weight';sw.style.opacity='0';card.classList.add('waiting-state');}
+}
+function startStabBar(){const b=document.getElementById('stabBar');b.style.transition='none';b.style.width='0%';void b.offsetWidth;b.classList.add('filling');b.style.width='100%';}
+function resetStabBar(){const b=document.getElementById('stabBar');b.style.transition='none';b.style.width='0%';}
+function clearPreview(){document.getElementById('diffLine').innerHTML='';document.getElementById('previewRow').style.display='none';}
+
+function onScaleReading(oz){
+  currentWeight=oz;
+  if(waitingForRemoval){
+    if(oz<=MIN_WT){waitingForRemoval=false;lastWt=null;setScaleState('idle',0);clearPreview();}
+    else setScaleState('waiting',oz);
+    return;
+  }
+  if(confirming)return;
+  if(oz<=MIN_WT){clearTimeout(stabTimer);resetStabBar();lastWt=null;setScaleState('idle',0);clearPreview();return;}
+  if(lastWt===null){lastWt=oz;setScaleState('stable',oz);updatePreview(oz);startStabBar();stabTimer=setTimeout(()=>onStabilized(oz),STAB_MS);return;}
+  if(Math.abs(oz-lastWt)>STAB_THR){clearTimeout(stabTimer);resetStabBar();lastWt=oz;setScaleState('unstable',oz);updatePreview(oz);startStabBar();stabTimer=setTimeout(()=>onStabilized(oz),STAB_MS);}
+  else{setScaleState('stable',oz);updatePreview(oz);}
+  lastWt=oz;
+}
+function onStabilized(w){
+  if(confirming||waitingForRemoval)return;
+  confirming=true;setScaleState('confirming',w);
+  const f=document.getElementById('confFlash');f.style.opacity='0.15';setTimeout(()=>{f.style.opacity='0';},300);
+  setTimeout(()=>{
+    if(selUser&&selProduct){doLog(w);showToast('Logged '+w.toFixed(1)+' oz');}
+    else showToast('Select team member + product first');
+    confirming=false;waitingForRemoval=true;setScaleState('waiting',w);
+  },1000);
+}
+function doLog(w){
+  const p=PRODUCTS.find(x=>x.id===selProduct);if(!p||!w||!selUser)return;
+  entries.push({user:selUser,productId:p.id,weight:w,ts:Date.now()});save();
+}
+
+async function connectBluetooth(){
+  const btn=document.getElementById('btBtn'),dot=document.getElementById('btDot');
+  if(scaleConnected)return;
+  btn.textContent='Connecting\u2026';dot.className='status-dot connecting';
+  try{
+    const device=await navigator.bluetooth.requestDevice({
+      acceptAllDevices:true,
+      optionalServices:['0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','00001808-0000-1000-8000-00805f9b34fb']
+    });
+    const server=await device.gatt.connect();
+    btn.textContent='Connected';dot.className='status-dot connected';
+    btn.classList.add('connected');scaleConnected=true;setScaleState('idle',0);
+    device.addEventListener('gattserverdisconnected',()=>{
+      scaleConnected=false;waitingForRemoval=false;confirming=false;lastWt=null;
+      dot.className='status-dot';btn.textContent='Connect scale';
+      btn.classList.remove('connected');setScaleState('no-scale',0);
+    });
+    const svcs=await server.getPrimaryServices();
+    for(const svc of svcs){
+      const cs=await svc.getCharacteristics();
+      for(const ch of cs){
+        if(ch.properties.notify){
+          await ch.startNotifications();
+          ch.addEventListener('characteristicvaluechanged',e=>{
+            const raw=new TextDecoder().decode(e.target.value).trim();
+            const m=raw.match(/[\d.]+/);
+            if(m){let v=parseFloat(m[0]);if(raw.toLowerCase().includes('g')&&!raw.toLowerCase().includes('oz'))v/=28.3495;onScaleReading(v);}
+          });
+        }
+      }
+    }
+  }catch(err){
+    btn.textContent='Connect scale';dot.className='status-dot';
+    if(err.name!=='NotFoundError')showToast('Bluetooth unavailable in this browser');
+  }
+}
+
+function updatePreview(val){
+  const w=typeof val==='number'?val:0;
+  const p=PRODUCTS.find(x=>x.id===selProduct);
+  if(p&&w>0){
+    const t=tgt(p),diff=w-t,inRange=w>=p.lo&&w<=p.hi,sc=archScore(w,p.lo,p.hi);
+    const cls=inRange?'diff-ok':Math.abs(diff)<=(p.hi-p.lo)?'diff-warn':'diff-bad';
+    document.getElementById('diffLine').innerHTML=`<span class="${cls}">${diff>0?'+':''}${diff.toFixed(1)} oz ${inRange?'\u2014 within spec':'\u2014 out of spec ('+p.lo.toFixed(1)+'\u2013'+p.hi.toFixed(1)+')'}</span>`;
+    document.getElementById('scoreVal').textContent=sc+'/10';document.getElementById('scoreVal').style.color=scColor(sc);
+    document.getElementById('targetVal').textContent=t.toFixed(1)+' oz';
+    document.getElementById('devVal').textContent=Math.abs(diff).toFixed(1)+' oz';
+    document.getElementById('previewRow').style.display='flex';currentWeight=w;
+  } else clearPreview();
+}
+
+function renderLb(){
+  const now=new Date(),today=now.toDateString(),cv=document.getElementById('customDateIn').value;
+  function inP(e){
+    const d=new Date(e.ts);
+    if(lbPeriod==='today')return d.toDateString()===today;
+    if(lbPeriod==='wtd'){const s=new Date(now);s.setDate(now.getDate()-now.getDay());s.setHours(0,0,0,0);return d>=s;}
+    if(lbPeriod==='mtd')return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
+    if(lbPeriod==='prevmonth'){const pm=now.getMonth()===0?11:now.getMonth()-1,py=now.getMonth()===0?now.getFullYear()-1:now.getFullYear();return d.getMonth()===pm&&d.getFullYear()===py;}
+    if(lbPeriod==='custom'&&cv)return d.toDateString()===new Date(cv+'T12:00:00').toDateString();
+    return false;
+  }
+  const map={};
+  entries.filter(inP).forEach(e=>{
+    if(!map[e.user])map[e.user]={name:e.user,total:0,count:0};
+    const p=PRODUCTS.find(x=>x.id===e.productId);
+    if(p){map[e.user].total+=archScore(e.weight,p.lo,p.hi);map[e.user].count++;}
+  });
+  const lb=Object.values(map).map(u=>({...u,avg:u.total/u.count})).sort((a,b)=>b.avg-a.avg);
+  const AV=[['#EDE7F6','#4527A0'],['#E8F5E9','#1B5E20'],['#FFF3E0','#E65100'],['#E3F2FD','#0D47A1'],['#FCE4EC','#880E4F'],['#F5F5F5','#424242']];
+  function ava(n){let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))%AV.length;return AV[h];}
+  const medals=['1st','2nd','3rd'],mc=['gold','silver','bronze'];
+  document.getElementById('lb-list').innerHTML=lb.length
+    ?lb.map((u,i)=>{
+        const[bg,fg]=ava(u.name),ini=u.name.trim().split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+        return`<div class="lb-card"><div class="lb-rank ${mc[i]||''}">${medals[i]||i+1+'th'}</div><div class="avatar" style="background:${bg};color:${fg}">${ini}</div><div class="lb-info"><div class="lb-name">${u.name}${u.name===selUser?' (you)':''}</div><div class="lb-bar-wrap"><div class="lb-bar-fill" style="width:${Math.round((u.avg/10)*100)}%"></div></div></div><div style="text-align:right"><div class="lb-score-val" style="color:${scColor(Math.round(u.avg))}">${u.avg.toFixed(1)}</div><div class="lb-count">${u.count} weigh${u.count===1?'':'s'}</div></div></div>`;
+      }).join('')
+    :`<div class="lb-empty">No entries for this period.</div>`;
+}
+function setLbPeriod(p,el){lbPeriod=p;document.querySelectorAll('.lb-tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');document.getElementById('customDateIn').style.display=p==='custom'?'block':'none';renderLb();}
+function renderUserChips(){document.getElementById('user-chips').innerHTML=users.map(u=>`<div class="user-chip${selUser===u?' sel':''}" onclick="pickUser('${u}')">${u}</div>`).join('');}
+function renderProductSection(){
+  let html='';
+  CATEGORIES.forEach(cat=>{
+    html+=`<div class="cat-label">${cat.label}</div><div class="product-grid">`;
+    cat.products.forEach(p=>{
+      const isSel=selProduct===p.id;
+      html+=`<div class="product-tile${isSel?' sel':''}" onclick="pickProduct('${p.id}')">
+        <div class="tile-flavor" style="color:${p.color}">${p.flavor||p.name}</div>
+        <div class="tile-name">${p.flavor?p.name:p.breakdown||''}</div>
+        <div class="tile-target">Target: ${tgt(p).toFixed(1)} oz</div>
+        <div class="tile-range">${p.lo.toFixed(1)}\u2013${p.hi.toFixed(1)} oz</div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  document.getElementById('product-section').innerHTML=html;
+}
+function pickUser(u){selUser=u;renderUserChips();}
+function pickProduct(id){selProduct=id;renderProductSection();updatePreview(currentWeight);}
+function addUser(){
+  const inp=document.getElementById('newUserIn'),name=inp.value.trim();
+  if(name&&!users.includes(name)){users.push(name);save();}
+  inp.value='';renderUserChips();
+}
+function switchTab(t){
+  ['log','leaderboard'].forEach(id=>{document.getElementById('tab-'+id).style.display=id===t?'block':'none';});
+  document.querySelectorAll('.tab-item').forEach((el,i)=>{el.classList.toggle('active',['log','leaderboard'][i]===t);});
+  if(t==='leaderboard')renderLb();
+  if(t==='log'){renderUserChips();renderProductSection();}
+}
+function updateClock(){const n=new Date();document.getElementById('clockDisplay').textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+
+renderUserChips();renderProductSection();updateClock();
+setInterval(updateClock,10000);
+</script>
+</body>
+</html>
